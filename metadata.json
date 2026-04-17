@@ -1,0 +1,7 @@
+{
+  "name": "Remix: Mapa Solidario GDL",
+  "description": "Mapa interactivo que conecta donantes con organizaciones sociales y puntos de acopio en el Área Metropolitana de Guadalajara.",
+  "requestFramePermissions": [
+    "geolocation"
+  ]
+}

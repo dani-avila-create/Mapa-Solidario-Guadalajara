@@ -1,0 +1,67 @@
+{
+  "entities": {
+    "Location": {
+      "title": "Location",
+      "description": "A donation point or social organization in Guadalajara.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "address": { "type": "string" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "type": { "type": "string" },
+        "donations": { "type": "array", "items": { "type": "string" } },
+        "hours": { "type": "string" },
+        "contact": { "type": "string" },
+        "mapsUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "address", "lat", "lng", "type", "donations"]
+    },
+    "DonationReport": {
+      "title": "DonationReport",
+      "description": "A report submitted by a user after making a donation.",
+      "type": "object",
+      "properties": {
+        "locationId": { "type": "string" },
+        "locationName": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "userName": { "type": "string" },
+        "items": { "type": "array", "items": { "type": "string" } },
+        "comment": { "type": "string" },
+        "evidenceUrl": { "type": "string", "description": "URL of the uploaded photo proof." },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["locationId", "userEmail", "items", "evidenceUrl", "status", "timestamp"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "In-app notification for the user.",
+      "type": "object",
+      "properties": {
+        "userEmail": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "type": { "type": "string", "enum": ["success", "info", "warning"] },
+        "read": { "type": "boolean" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userEmail", "title", "message", "type", "read", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/locations/{locationId}": {
+      "schema": "Location",
+      "description": "Collection of donation points."
+    },
+    "/reports/{reportId}": {
+      "schema": "DonationReport",
+      "description": "Collection of user-submitted donation reports."
+    },
+    "/notifications/{notificationId}": {
+      "schema": "Notification",
+      "description": "Collection of user notifications."
+    }
+  }
+}

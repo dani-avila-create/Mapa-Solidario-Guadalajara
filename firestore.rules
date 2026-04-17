@@ -1,0 +1,92 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: locations
+    // Document ID: auto-generated
+    // Fields:
+    //   - name: string (required, 1-100 chars)
+    //   - address: string (required, 1-200 chars)
+    //   - lat: number (required)
+    //   - lng: number (required)
+    //   - type: string (required, enum)
+    //   - donations: list (required, strings)
+    //   - hours: string (optional)
+    //   - contact: string (optional)
+    //   - mapsUrl: string (optional, URL)
+    //   - createdAt: string (optional, ISO date)
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "dani.jael.herrera@gmail.com"));
+    }
+
+    function isValidLocation(data) {
+      let validTypes = ["Alimentación", "Salud", "Educación", "Refugio", "Ropa", "Múltiple"];
+      
+      return data.keys().hasAll(['name', 'address', 'lat', 'lng', 'type', 'donations']) &&
+             data.name is string && data.name.size() > 0 &&
+             data.address is string && data.address.size() > 0 &&
+             data.lat is number &&
+             data.lng is number &&
+             data.type in validTypes &&
+             data.donations is list;
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll(['locationId', 'userEmail', 'items', 'evidenceUrl', 'status', 'timestamp']) &&
+             data.locationId is string &&
+             data.userEmail is string &&
+             data.items is list &&
+             data.items.size() > 0 &&
+             data.evidenceUrl is string &&
+             data.status in ['pending', 'approved', 'rejected'] &&
+             data.status == 'pending' && // Forced to pending on create
+             data.timestamp is string;
+    }
+
+    match /locations/{locationId} {
+      allow read: if true;
+      allow create, update: if isAuthenticated() && isValidLocation(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /reports/{reportId} {
+      // Admin sees all, users see their own
+      allow read: if isAdmin() || (isAuthenticated() && request.auth.token.email == resource.data.userEmail);
+      
+      // Anyone logged in can create a report, but it starts as 'pending'
+      allow create: if isAuthenticated() && isValidReport(request.resource.data);
+      
+      // Only admin can update the status
+      allow update: if isAdmin() && 
+                    request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+      
+      allow delete: if isAdmin();
+    }
+
+    match /notifications/{notificationId} {
+      // Users see their own notifications
+      allow read, update: if isAuthenticated() && request.auth.token.email == resource.data.userEmail;
+      // Admin can create/delete notifications
+      allow create, delete: if isAdmin();
+    }
+
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      allow create, update: if isAuthenticated() && request.auth.uid == userId && 
+                             (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']) || isAdmin());
+    }
+  }
+}
